@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Controle Financeiro Pessoal</title>
+  <meta name="description" content="Aplicação web para controle financeiro pessoal com receitas, despesas, filtros e gráfico de pizza.">
+  
+  <!-- Fonte do Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Estilos da Aplicação -->
+  <link rel="stylesheet" href="style.css">
+  
+  <!-- Biblioteca Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Cabeçalho Principal -->
+    <header class="app-header">
+      <div class="header-content">
+        <h1>Controle Financeiro Pessoal</h1>
+        <p>Gerencie suas receitas e despesas com praticidade e acompanhe seus gastos por categoria.</p>
+      </div>
+    </header>
+
+    <!-- Cards de Resumo Financeiro -->
+    <section class="summary-section" aria-label="Resumo financeiro">
+      <div class="summary-card card-balance">
+        <div class="card-header">
+          <span class="card-title">Saldo Atual</span>
+          <span class="card-icon" aria-hidden="true">💰</span>
+        </div>
+        <div class="card-value" id="totalBalance">R$ 0,00</div>
+      </div>
+
+      <div class="summary-card card-income">
+        <div class="card-header">
+          <span class="card-title">Total de Entradas</span>
+          <span class="card-icon" aria-hidden="true">📈</span>
+        </div>
+        <div class="card-value" id="totalIncome">R$ 0,00</div>
+      </div>
+
+      <div class="summary-card card-expense">
+        <div class="card-header">
+          <span class="card-title">Total de Saídas</span>
+          <span class="card-icon" aria-hidden="true">📉</span>
+        </div>
+        <div class="card-value" id="totalExpense">R$ 0,00</div>
+      </div>
+    </section>
+
+    <!-- Seção Principal (Formulário, Filtros e Gráfico) -->
+    <main class="main-layout">
+      <!-- Formulário de Cadastro / Edição -->
+      <section class="card-container form-section">
+        <h2 id="formTitle">Novo Lançamento</h2>
+        
+        <form id="transactionForm" novalidate>
+          <input type="hidden" id="transactionId">
+          
+          <div class="form-group">
+            <label for="description">Descrição</label>
+            <input type="text" id="description" placeholder="Ex: Salário, Mercado, Aluguel..." required>
+            <span class="error-message" id="descriptionError"></span>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="amount">Valor (R$)</label>
+              <input type="number" id="amount" step="0.01" min="0.01" placeholder="0,00" required>
+              <span class="error-message" id="amountError"></span>
+            </div>
+
+            <div class="form-group">
+              <label for="type">Tipo</label>
+              <select id="type" required>
+                <option value="despesa" selected>Despesa</option>
+                <option value="receita">Receita</option>
+              </select>
+              <span class="error-message" id="typeError"></span>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group" id="categoryGroup">
+              <label for="category">Categoria (Despesas)</label>
+              <select id="category">
+                <option value="Alimentação">Alimentação</option>
+                <option value="Moradia">Moradia</option>
+                <option value="Transporte">Transporte</option>
+                <option value="Lazer">Lazer</option>
+                <option value="Outros">Outros</option>
+              </select>
+              <span class="error-message" id="categoryError"></span>
+            </div>
+
+            <div class="form-group">
+              <label for="date">Data do Lançamento</label>
+              <input type="date" id="date" required>
+              <span class="error-message" id="dateError"></span>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" id="submitBtn" class="btn btn-primary">Salvar Lançamento</button>
+            <button type="button" id="cancelEditBtn" class="btn btn-secondary" style="display: none;">Cancelar</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Painel de Gráfico e Filtros -->
+      <section class="card-container analytics-section">
+        <h2>Distribuição de Gastos</h2>
+        
+        <!-- Filtros Dinâmicos -->
+        <div class="filters-container">
+          <div class="filter-group">
+            <label for="filterMonth">Filtrar por Mês/Ano</label>
+            <select id="filterMonth">
+              <option value="all">Todos os meses</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label for="filterCategory">Filtrar por Categoria</label>
+            <select id="filterCategory">
+              <option value="all">Todas as categorias</option>
+              <option value="Alimentação">Alimentação</option>
+              <option value="Moradia">Moradia</option>
+              <option value="Transporte">Transporte</option>
+              <option value="Lazer">Lazer</option>
+              <option value="Outros">Outros</option>
+            </select>
+          </div>
+
+          <div class="filter-group filter-actions">
+            <button type="button" id="clearFiltersBtn" class="btn btn-outline">Limpar Filtros</button>
+          </div>
+        </div>
+
+        <!-- Renderização do Gráfico Chart.js -->
+        <div class="chart-wrapper">
+          <canvas id="expenseChart"></canvas>
+          <div id="noChartData" class="empty-state" style="display: none;">
+            <p>Nenhuma despesa registrada para o período ou categoria selecionados.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Lista de Lançamentos em Tabela -->
+    <section class="card-container list-section">
+      <div class="list-header">
+        <h2>Histórico de Lançamentos</h2>
+        <span class="list-count" id="listCount">0 lançamentos</span>
+      </div>
+
+      <div class="table-wrapper">
+        <table class="transactions-table">
+          <thead>
+            <tr>
+              <th>Tipo</th>
+              <th>Descrição</th>
+              <th>Categoria</th>
+              <th>Data</th>
+              <th>Valor</th>
+              <th class="text-center">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="transactionsTableBody">
+            <!-- Linhas de tabela geradas dinamicamente via JS (createElement) -->
+          </tbody>
+        </table>
+        
+        <div id="emptyListState" class="empty-state" style="display: none;">
+          <p>Nenhum lançamento cadastrado ou encontrado para os filtros selecionados.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Lógica da Aplicação -->
+  <script src="script.js"></script>
+</body>
+</html>
